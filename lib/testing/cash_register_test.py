@@ -116,4 +116,39 @@ class TestCashRegister:
       self.cash_register.void_last_transaction() 
       assert(self.cash_register.total == 0.0)
       self.reset_register_totals()
+
+    def test_invalid_discount_keeps_previous_value(self, capsys):
+        register = CashRegister(25)
+        register.discount = 101
+        register.discount = 20.5
+
+        assert register.discount == 25
+        assert capsys.readouterr().out == "Not valid discount\nNot valid discount\n"
+
+    def test_add_item_records_transaction_details(self):
+        register = CashRegister()
+        register.add_item("eggs", 0.98, 2)
+
+        assert register.previous_transactions == [
+            {"item": "eggs", "price": 0.98, "quantity": 2}
+        ]
+
+    def test_void_last_transaction_after_discount(self):
+        register = CashRegister(20)
+        register.add_item("apple", 0.99)
+        register.add_item("tomato", 1.76, 2)
+        register.apply_discount()
+
+        register.void_last_transaction()
+
+        assert abs(register.total - 0.792) < 1e-9
+        assert register.items == ["apple"]
+        assert register.previous_transactions == [
+            {"item": "apple", "price": 0.99, "quantity": 1}
+        ]
+
+    def test_void_without_transactions(self, capsys):
+        CashRegister().void_last_transaction()
+
+        assert capsys.readouterr().out == "There is no transaction to void.\n"
       
